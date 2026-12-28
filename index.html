@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masterpiecece uploader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+        .drop-active {
+            border-color: #10b981 !important;
+            background: rgba(16, 185, 129, 0.1) !important;
+        }
+    </style>
+</head>
+<body class="min-h-full flex items-center justify-center p-4 sm:p-6">
+
+    <!-- Main Uploader Card -->
+    <main class="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <!-- Header -->
+        <header class="text-center space-y-2">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-sky-500 flex items-center justify-center shadow-[0_0_24px_rgba(16,185,129,0.35)]">
+                <svg class="w-7 h-7 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+                Masterpiecece uploader
+            </h1>
+            <p class="text-xs text-slate-400">
+                Upload your Masterpiece PNG and send it directly to the gallery curator. No API key required.
+            </p>
+        </header>
+
+        <!--
+            NOTE: FormSubmit REQUIRES standard POST with enctype="multipart/form-data"
+            to reliably attach binary image files (the /ajax/ endpoint drops file attachments).
+            We submit into a hidden iframe so the user stays on this page smoothly.
+        -->
+        <iframe id="submit-frame" name="submit-frame" class="hidden" title="FormSubmit background target"></iframe>
+
+        <form id="upload-form" method="POST" enctype="multipart/form-data" target="submit-frame" class="space-y-4" novalidate>
+            <!-- FormSubmit Config (Hidden) -->
+            <input type="hidden" name="_subject" value="New Masterpiece PNG Submission">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="_captcha" value="false">
+            <!-- Honeypot spam protection -->
+            <input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off">
+
+            <!-- Artist Name -->
+            <div>
+                <label for="artist-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Your Name / Handle</label>
+                <input id="artist-name" name="artist" type="text" required placeholder="@YourArtistName"
+                    class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors">
+            </div>
+
+            <!-- Artwork Title -->
+            <div>
+                <label for="art-title" class="block text-xs font-semibold text-slate-300 mb-1.5">Artwork Title</label>
+                <input id="art-title" name="title" type="text" required placeholder="e.g. Neon Skyline"
+                    class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-colors">
+            </div>
+
+            <!-- Optional Note -->
+            <div>
+                <label for="art-note" class="block text-xs font-semibold text-slate-300 mb-1.5">Message (Optional)</label>
+                <textarea id="art-note" name="message" rows="2" placeholder="Tell us about your creation..."
+                    class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none resize-none transition-colors"></textarea>
+            </div>
+
+            <!-- PNG Drag & Drop Zone -->
+            <div>
+                <label for="png-input" class="block text-xs font-semibold text-slate-300 mb-1.5">Select PNG Artwork</label>
+                <div id="drop-zone" role="button" tabindex="0" aria-label="Upload PNG image"
+                    class="flex flex-col items-center justify-center w-full min-h-[160px] border-2 border-dashed border-slate-700 hover:border-sky-400 rounded-2xl p-4 cursor-pointer transition-all bg-slate-950/60 text-center">
+                    <div id="drop-prompt" class="space-y-2 pointer-events-none">
+                        <svg class="w-8 h-8 mx-auto text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/>
+                        </svg>
+                        <p class="text-xs font-semibold text-slate-200">Click to browse or drag &amp; drop a PNG here</p>
+                        <p class="text-[11px] text-slate-500">PNG images only • Max 5 MB recommended</p>
+                    </div>
+
+                    <!-- Live Preview -->
+                    <div id="preview-wrap" class="hidden w-full space-y-2">
+                        <img id="preview-img" src="" alt="PNG preview" class="max-h-40 mx-auto rounded-xl border border-slate-700 bg-white object-contain shadow-md">
+                        <div class="flex items-center justify-center gap-2 text-[11px]">
+                            <span id="file-name" class="font-mono text-emerald-400 truncate max-w-[200px]"></span>
+                            <span id="file-size" class="text-slate-400"></span>
+                            <button type="button" id="btn-remove" class="text-rose-400 hover:text-rose-300 font-bold underline">Remove</button>
+                        </div>
+                    </div>
+
+                    <input id="png-input" name="attachment" type="file" accept="image/png,.png" class="hidden">
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="btn-submit" type="submit"
+                class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all flex items-center justify-center gap-2">
+                <svg id="spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <span id="btn-label">Send PNG via Email</span>
+            </button>
+        </form>
+
+        <!-- Status Box (No alert()) -->
+        <div id="status-box" class="hidden rounded-xl p-3.5 text-xs font-semibold text-center border"></div>
+
+        <p class="text-[11px] text-center text-slate-500">
+            Recipient address is masked client-side and routed securely via FormSubmit (multipart/form-data attachment mode).
+        </p>
+    </main>
+
+    <script>
+        (function () {
+            // Base64-encoded recipient so the plain email string is not directly exposed in markup
+            const RECIPIENT_B64 = 'c2VuZDJkYXZlY2hhcG1hbkBnbWFpbC5jb20=';
+            // Use the standard FormSubmit endpoint (NOT /ajax/) so binary PNG attachments are delivered
+            const ENDPOINT = 'https://formsubmit.co/' + atob(RECIPIENT_B64);
+
+            const form = document.getElementById('upload-form');
+            const submitFrame = document.getElementById('submit-frame');
+            const artistInput = document.getElementById('artist-name');
+            const titleInput = document.getElementById('art-title');
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('png-input');
+            const dropPrompt = document.getElementById('drop-prompt');
+            const previewWrap = document.getElementById('preview-wrap');
+            const previewImg = document.getElementById('preview-img');
+            const fileNameEl = document.getElementById('file-name');
+            const fileSizeEl = document.getElementById('file-size');
+            const btnRemove = document.getElementById('btn-remove');
+            const btnSubmit = document.getElementById('btn-submit');
+            const btnLabel = document.getElementById('btn-label');
+            const spinner = document.getElementById('spinner');
+            const statusBox = document.getElementById('status-box');
+
+            // Set form action dynamically
+            form.action = ENDPOINT;
+
+            let selectedFile = null;
+            let isSubmitting = false;
+            let submitTimeout = null;
+
+            function showStatus(msg, type) {
+                statusBox.classList.remove(
+                    'hidden',
+                    'bg-emerald-950/70', 'border-emerald-500/60', 'text-emerald-300',
+                    'bg-rose-950/70', 'border-rose-500/60', 'text-rose-300',
+                    'bg-sky-950/70', 'border-sky-500/60', 'text-sky-300'
+                );
+                if (type === 'success') {
+                    statusBox.classList.add('bg-emerald-950/70', 'border-emerald-500/60', 'text-emerald-300');
+                } else if (type === 'error') {
+                    statusBox.classList.add('bg-rose-950/70', 'border-rose-500/60', 'text-rose-300');
+                } else {
+                    statusBox.classList.add('bg-sky-950/70', 'border-sky-500/60', 'text-sky-300');
+                }
+                statusBox.textContent = msg;
+            }
+
+            function formatBytes(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / 1048576).toFixed(2) + ' MB';
+            }
+
+            function syncFileToInput(file) {
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    fileInput.files = dt.files;
+                } catch (err) {
+                    // Fallback ignored for older browsers; fileInput.files is still set on native browse
+                }
+            }
+
+            function handleFile(file, fromDrop) {
+                if (!file) return;
+
+                const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+                if (!isPng) {
+                    showStatus('Please choose a valid .png image file.', 'error');
+                    return;
+                }
+                if (file.size === 0) {
+                    showStatus('The selected file appears to be empty.', 'error');
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    showStatus('File exceeds 5 MB. Please compress or resize your PNG before sending.', 'error');
+                    return;
+                }
+
+                selectedFile = file;
+                if (fromDrop) {
+                    syncFileToInput(file);
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    fileNameEl.textContent = file.name;
+                    fileSizeEl.textContent = '(' + formatBytes(file.size) + ')';
+                    dropPrompt.classList.add('hidden');
+                    previewWrap.classList.remove('hidden');
+                    statusBox.classList.add('hidden');
+                };
+                reader.onerror = () => {
+                    showStatus('Could not preview the selected image. Please try another PNG.', 'error');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function clearFile() {
+                selectedFile = null;
+                fileInput.value = '';
+                previewImg.src = '';
+                previewWrap.classList.add('hidden');
+                dropPrompt.classList.remove('hidden');
+            }
+
+            function resetButton() {
+                isSubmitting = false;
+                if (submitTimeout) {
+                    clearTimeout(submitTimeout);
+                    submitTimeout = null;
+                }
+                btnSubmit.disabled = false;
+                spinner.classList.add('hidden');
+                btnLabel.textContent = 'Send PNG via Email';
+            }
+
+            // Clicking drop zone opens file picker (unless clicking Remove button)
+            dropZone.addEventListener('click', (e) => {
+                if (e.target === btnRemove || btnRemove.contains(e.target)) return;
+                fileInput.click();
+            });
+
+            dropZone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInput.click();
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => handleFile(e.target.files[0], false));
+
+            btnRemove.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                clearFile();
+            });
+
+            ['dragenter', 'dragover'].forEach((evt) => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drop-active');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach((evt) => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drop-active');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+                if (file) handleFile(file, true);
+            });
+
+            // Handle completion when hidden iframe finishes loading FormSubmit's response
+            submitFrame.addEventListener('load', () => {
+                if (!isSubmitting) return;
+                resetButton();
+                showStatus('Success! Your PNG has been submitted. (First-time setup: confirm the activation email in your inbox.)', 'success');
+                form.reset();
+                clearFile();
+            });
+
+            form.addEventListener('submit', (e) => {
+                if (!artistInput.value.trim()) {
+                    e.preventDefault();
+                    showStatus('Please enter your Name / Handle.', 'error');
+                    artistInput.focus();
+                    return;
+                }
+                if (!titleInput.value.trim()) {
+                    e.preventDefault();
+                    showStatus('Please enter an Artwork Title.', 'error');
+                    titleInput.focus();
+                    return;
+                }
+                if (!selectedFile || !fileInput.files || fileInput.files.length === 0) {
+                    e.preventDefault();
+                    showStatus('Please attach a PNG image before sending.', 'error');
+                    return;
+                }
+
+                isSubmitting = true;
+                btnSubmit.disabled = true;
+                spinner.classList.remove('hidden');
+                btnLabel.textContent = 'Sending PNG...';
+                showStatus('Uploading your PNG securely with attachment...', 'info');
+
+                // Fallback timeout in case the browser blocks cross-origin iframe load events
+                submitTimeout = setTimeout(() => {
+                    if (!isSubmitting) return;
+                    resetButton();
+                    showStatus('Request sent! Check your inbox for the PNG (or confirm FormSubmit activation if this is your first time).', 'success');
+                    form.reset();
+                    clearFile();
+                }, 10000);
+            });
+        })();
+    </script>
+</body>
+</html>
